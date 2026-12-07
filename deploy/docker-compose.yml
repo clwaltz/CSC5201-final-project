@@ -1,0 +1,104 @@
+name: booktracker
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-booktracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-booktracker}
+      POSTGRES_DB: ${POSTGRES_DB:-booktracker}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth:
+    build:
+      context: ../services/auth
+    environment:
+      SERVICE_NAME: auth
+      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  catalog:
+    build:
+      context: ../services/catalog
+    environment:
+      SERVICE_NAME: catalog
+      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  library:
+    build:
+      context: ../services/library
+    environment:
+      SERVICE_NAME: library
+      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+    ports:
+      - "8003:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  recommendations:
+    build:
+      context: ../services/recommendations
+    environment:
+      SERVICE_NAME: recommendations
+      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+    ports:
+      - "8004:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ../gateway
+    environment:
+      SERVICE_NAME: gateway
+      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+      AUTH_SERVICE_URL: http://auth:8000
+      CATALOG_SERVICE_URL: http://catalog:8000
+      LIBRARY_SERVICE_URL: http://library:8000
+      RECOMMENDATION_SERVICE_URL: http://recommendations:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      catalog:
+        condition: service_started
+      library:
+        condition: service_started
+      recommendations:
+        condition: service_started
+
+  client:
+    build:
+      context: ../client
+    environment:
+      GATEWAY_URL: http://localhost:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      gateway:
+        condition: service_started
+
+volumes:
+  pgdata:
