@@ -41,7 +41,7 @@ Additional requirements (15% plus extra credit). One is enough. This plan
 includes two as committed scope, and two as stretch.
 
   Committed (proposal already depends on these):
-  [ ] Storage system, containerized. PostgreSQL in Docker locally, and the
+  [ ] Storage system, containerized. MySQL in Docker locally, and the
       same container or a managed cloud database in deployment.
   [ ] Machine learning service. Recommendation service trained on ratings
       and reading history.
@@ -103,7 +103,7 @@ test. Cut Kubernetes first, then Kafka, then polish on the UI.
        |          |               |
        |          +-------+-------+
        v                  v
-  Open Library       PostgreSQL
+  Open Library       MySQL
   (external API)     books, users, library,
                      ratings, goals, usage
 
@@ -121,7 +121,7 @@ Services and their jobs:
     Register, login, issue JWT, user profile, roles (user, admin).
 
   catalog-service
-    Search and fetch books from Open Library. Cache book records in Postgres
+    Search and fetch books from Open Library. Cache book records in MySQL
     so library and recommendations do not depend on the external API being
     up for books the user already touched.
 
@@ -141,7 +141,7 @@ Services and their jobs:
     Streamlit. Talks only to the gateway. Fits the Python stack already
     used in this course (Python 3.12, uv).
 
-Local run: docker-compose brings up Postgres, the four services, the
+Local run: docker-compose brings up MySQL, the four services, the
 gateway, and the client.
 
 Cloud run: same images. Simplest reliable target is a single cloud VM
@@ -196,7 +196,7 @@ Protected means: no token or a bad token returns 401. A user token on
 
 
 ================================================================================
-5. Data model (Postgres)
+5. Data model (MySQL)
 ================================================================================
 
   users
@@ -207,7 +207,7 @@ Protected means: no token or a bad token returns 401. A user token on
     description, cover_url, first_publish_year, raw_json, cached_at
 
   library_entries
-    id, user_id, book_id, status, progress_percent,
+    id, user_id, book_id, status,
     started_at, finished_at, updated_at
     unique (user_id, book_id)
 
@@ -275,7 +275,7 @@ Suggested effort, as a share of the whole project:
 
 
 PHASE 0 — Repo and local platform
-Goal: empty services boot, Postgres is up, README exists.
+Goal: empty services boot, MySQL is up, README exists.
 
   [ ] Create the GitHub repo early. Assignment wants the code there.
   [ ] Layout:
@@ -293,14 +293,14 @@ Goal: empty services boot, Postgres is up, README exists.
 
   [ ] Python 3.12, uv, FastAPI for every service. One pyproject per service
       so images stay independent.
-  [ ] docker-compose: Postgres only at first, then add services as they exist.
+  [ ] docker-compose: MySQL only at first, then add services as they exist.
   [ ] Shared conventions: JSON errors as {detail}, /health, env vars for
       DATABASE_URL and service base URLs. No secrets in git. Use a
       .env.example.
   [ ] README skeleton with the four headings you will be graded on:
       description, installation, API, use cases.
 
-  Done when: docker compose up brings up Postgres, and a placeholder
+  Done when: docker compose up brings up MySQL, and a placeholder
   gateway returns GET /health.
 
 
@@ -315,7 +315,7 @@ Goal: search works without any user accounts. Unblocks the UI and library.
   [ ] Gateway routes /books/* to catalog. No auth yet.
 
   Done when: curl through the gateway searches books and a second request
-  for the same book is served from Postgres.
+  for the same book is served from MySQL.
 
 
 PHASE 2 — Auth service
@@ -409,7 +409,7 @@ Goal: the deployment requirement. Do this before extra credit work.
   [ ] Pick a cloud target and write it here once chosen:
         Provider: ____________________
         Target:   VM + docker compose, or managed containers
-  [ ] Deploy the same images. Postgres as a container on that host is
+  [ ] Deploy the same images. MySQL as a container on that host is
       enough. A managed database also satisfies the storage extra.
   [ ] Public URL for the client. Gateway is the only API exposed.
   [ ] Secrets (DB password, JWT secret, admin seed) come from the host
@@ -421,7 +421,7 @@ Goal: the deployment requirement. Do this before extra credit work.
   and the README install section matches the real commands.
 
   Stretch after this is green:
-  [ ] Kafka: library publishes BookRated and ProgressUpdated.
+  [ ] Kafka: library publishes BookRated.
       Recommendation service updates that user's cached profile.
   [ ] pytest: auth rejection, library isolation between users, usage row
       written, recommendation fallback.
@@ -503,7 +503,7 @@ Fill these in as you go. The post mortem is drafted from this section.
 Decisions
   Language / framework: Python 3.12, FastAPI, Streamlit, uv
   Book API:             Open Library (no key for search)
-  Database:             PostgreSQL
+  Database:             MySQL
   Auth:                 JWT, roles user and admin
   ML:                   Content-based cosine similarity on subjects and authors
   Cloud target:         (fill in during Phase 7)
@@ -547,7 +547,7 @@ You are ready to submit when all of these are true:
   - User and admin routes enforce JWT, and you can show 401 and 403.
   - GET /admin/usage returns per-endpoint counts and latency.
   - The stack runs from Docker images on a cloud host with a public URL.
-  - Postgres stores books and user activity.
+  - MySQL stores books and user activity.
   - The recommendation service uses reading history and ratings.
   - README covers description, install, API, and a use case.
   - The report has snapshots, a latency-under-load section, a post mortem,

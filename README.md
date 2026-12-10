@@ -6,7 +6,7 @@ This repository is a Phase 0 skeleton. Each service answers `GET /health`. Catal
 
 ## Description
 
-Users will search for books, keep a personal library, track reading progress, rate and review books, set reading goals, and view statistics about their history. Recommendations will come from a separate machine learning service. Book records come from Open Library and are cached in PostgreSQL.
+Users will search for books, keep a personal library, track reading progress, rate and review books, set reading goals, and view statistics about their history. Recommendations will come from a separate machine learning service. Book records come from Open Library and are cached in MySQL.
 
 The Streamlit client talks only to the gateway. The gateway routes to the auth, catalog, library, and recommendation services, checks access, and records per-endpoint usage.
 
@@ -27,7 +27,7 @@ docker compose --project-directory . -f deploy/docker-compose.yml up --build
 | Library | http://localhost:8003 |
 | Recommendations | http://localhost:8004 |
 | Client | http://localhost:8501 |
-| Postgres | localhost:5432 |
+| MySQL | localhost:3307 |
 
 Check a service:
 
@@ -59,7 +59,7 @@ Planned routes (search, auth, library, recommendations, admin usage) are listed 
 
 ## Use cases
 
-No product use case runs on this skeleton yet. The first one is book search through the gateway, then the same book served from Postgres on the second request.
+No product use case runs on this skeleton yet. The first one is book search through the gateway, then the same book served from MySQL on the second request.
 
 ## Layout
 
@@ -70,7 +70,7 @@ services/catalog/             Open Library search and book cache
 services/library/             shelves, progress, ratings, goals, reading stats
 services/recommendations/     suggestion model
 client/                       Streamlit app
-deploy/docker-compose.yml     Postgres and every service
+deploy/docker-compose.yml     MySQL and every service
 tests/                        service tests
 loadtest/                     latency-under-load script
 ```

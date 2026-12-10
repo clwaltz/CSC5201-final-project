@@ -49,7 +49,7 @@ One is enough. This plan includes two as committed scope, and the rest as stretc
 
 **Committed** (the proposal already depends on these):
 
-- [ ] Storage system, containerized. PostgreSQL in Docker locally, and the same container or a managed cloud database in deployment.
+- [ ] Storage system, containerized. MySQL in Docker locally, and the same container or a managed cloud database in deployment.
 - [ ] Machine learning service. Recommendation service trained on ratings and reading history.
 
 **Stretch**, only after the committed items run end to end:
@@ -89,7 +89,7 @@ flowchart TD
     library["library service"]
     rec["recommendation service (ML)"]
     ol["Open Library<br/>(external API)"]
-    db["PostgreSQL<br/>books, users, library,<br/>ratings, goals, usage"]
+    db["MySQL<br/>books, users, library,<br/>ratings, goals, usage"]
 
     client -->|"REST + JWT"| gateway
     gateway --> catalog
@@ -113,14 +113,14 @@ Auth is its own service. The gateway calls it to validate tokens. Other services
 | Service                  | Job                                                                                                                                                                                    |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auth-service`           | Register, login, issue JWT, user profile, roles (`user`, `admin`).                                                                                                                     |
-| `catalog-service`        | Search and fetch books from Open Library. Cache book records in Postgres so library and recommendations do not depend on the external API being up for books the user already touched. |
+| `catalog-service`        | Search and fetch books from Open Library. Cache book records in MySQL so library and recommendations do not depend on the external API being up for books the user already touched. |
 | `library-service`        | Personal library, reading status, progress, ratings, reviews, reading goals, and reading analytics (the product statistics).                                                           |
 | `recommendation-service` | Build a user taste profile from highly rated and finished books. Return ranked book suggestions. Cold start when a user has little history.                                            |
 | `gateway`                | Single public entry. Forwards to the four services. Rejects missing or invalid tokens on protected routes. Writes one usage row per request.                                           |
 | `client`                 | Streamlit. Talks only to the gateway. Fits the Python stack already used in this course (Python 3.12, uv).                                                                             |
 
 
-**Local run:** docker-compose brings up Postgres, the four services, the gateway, and the client.
+**Local run:** docker-compose brings up MySQL, the four services, the gateway, and the client.
 
 **Cloud run:** same images. Simplest reliable target is a single cloud VM running docker-compose. Move to a managed container service (Cloud Run, Azure Container Apps, or similar) only after compose-on-a-VM works. Kubernetes is stretch, not the first deploy.
 
@@ -223,14 +223,14 @@ Public. Useful in deploy, not part of the product.
 
 
 
-## 5. Data model (Postgres)
+## 5. Data model (MySQL)
 
 
 | Table             | Columns                                                                                                                                        | Constraints                   |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `users`           | `id`, `email`, `password_hash`, `display_name`, `role`, `created_at`                                                                           |                               |
 | `books`           | `id` (internal), `open_library_key`, `title`, `authors`, `subjects`, `description`, `cover_url`, `first_publish_year`, `raw_json`, `cached_at` |                               |
-| `library_entries` | `id`, `user_id`, `book_id`, `status`, `progress_percent`, `started_at`, `finished_at`, `updated_at`                                            | unique (`user_id`, `book_id`) |
+| `library_entries` | `id`, `user_id`, `book_id`, `status`, `started_at`, `finished_at`, `updated_at`                                            | unique (`user_id`, `book_id`) |
 | `reviews`         | `id`, `user_id`, `book_id`, `rating`, `body`, `created_at`                                                                                     | unique (`user_id`, `book_id`) |
 | `goals`           | `id`, `user_id`, `year`, `target_books`                                                                                                        | unique (`user_id`, `year`)    |
 | `endpoint_usage`  | `id`, `method`, `path`, `status_code`, `latency_ms`, `user_id` (nullable), `called_at`                                                         |                               |
@@ -287,7 +287,7 @@ Do the phases in order. Each phase ends with something you can run and show. Che
 
 ### Phase 0 — Repo and local platform
 
-**Goal:** empty services boot, Postgres is up, README exists.
+**Goal:** empty services boot, MySQL is up, README exists.
 
 - [ ] Create the GitHub repo early. The assignment wants the code there.
 - [ ] Layout:
@@ -306,11 +306,11 @@ README.md
 ```
 
 - [ ] Python 3.12, uv, FastAPI for every service. One pyproject per service so images stay independent.
-- [ ] docker-compose: Postgres only at first, then add services as they exist.
+- [ ] docker-compose: MySQL only at first, then add services as they exist.
 - [ ] Shared conventions: JSON errors as `{detail}`, `/health`, env vars for `DATABASE_URL` and service base URLs. No secrets in git. Use a `.env.example`.
 - [ ] README skeleton with the four headings you will be graded on: description, installation, API, use cases.
 
-**Done when:** `docker compose up` brings up Postgres, and a placeholder gateway returns `GET /health`.
+**Done when:** `docker compose up` brings up MySQL, and a placeholder gateway returns `GET /health`.
 
 ### Phase 1 — Catalog service
 
@@ -323,7 +323,7 @@ README.md
 - [ ] Dockerfile and compose service.
 - [ ] Gateway routes `/books/*` to catalog. No auth yet.
 
-**Done when:** curl through the gateway searches books and a second request for the same book is served from Postgres.
+**Done when:** curl through the gateway searches books and a second request for the same book is served from MySQL.
 
 ### Phase 2 — Auth service
 
@@ -398,7 +398,7 @@ README.md
 - [ ] Pick a cloud target and write it here once chosen:
   - **Provider:** ____________________
   - **Target:** VM + docker compose, or managed containers
-- [ ] Deploy the same images. Postgres as a container on that host is enough. A managed database also satisfies the storage extra.
+- [ ] Deploy the same images. MySQL as a container on that host is enough. A managed database also satisfies the storage extra.
 - [ ] Public URL for the client. Gateway is the only API exposed.
 - [ ] Secrets (DB password, JWT secret, admin seed) come from the host environment, not the image.
 - [ ] Smoke test the deployed URL: register, search, add a book, rate it, open recommendations, open `/admin/usage` as admin.
@@ -407,7 +407,7 @@ README.md
 
 **Stretch after this is green:**
 
-- [ ] Kafka: library publishes `BookRated` and `ProgressUpdated`. Recommendation service updates that user's cached profile.
+- [ ] Kafka: library publishes `BookRated`. Recommendation service updates that user's cached profile.
 - [ ] pytest: auth rejection, library isolation between users, usage row written, recommendation fallback.
 - [ ] Kubernetes only if the compose deploy is already boring and stable.
 
@@ -487,7 +487,7 @@ Fill these in as you go. The post mortem is drafted from this section.
 | -------------------- | ------------------------------------------------------- |
 | Language / framework | Python 3.12, FastAPI, Streamlit, uv                     |
 | Book API             | Open Library (no key for search)                        |
-| Database             | PostgreSQL                                              |
+| Database             | MySQL                                              |
 | Auth                 | JWT, roles `user` and `admin`                           |
 | ML                   | Content-based cosine similarity on subjects and authors |
 | Cloud target         | *(fill in during Phase 7)*                              |
@@ -543,7 +543,7 @@ You are ready to submit when all of these are true:
 - User and admin routes enforce JWT, and you can show `401` and `403`.
 - `GET /admin/usage` returns per-endpoint counts and latency.
 - The stack runs from Docker images on a cloud host with a public URL.
-- Postgres stores books and user activity.
+- MySQL stores books and user activity.
 - The recommendation service uses reading history and ratings.
 - README covers description, install, API, and a use case.
 - The report has snapshots, a latency-under-load section, a post mortem, and feedback on the assignment.

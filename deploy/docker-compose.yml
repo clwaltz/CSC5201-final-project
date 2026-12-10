@@ -1,76 +1,79 @@
-name: booktracker
+name: booksmart
 
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8.4
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-booktracker}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-booktracker}
-      POSTGRES_DB: ${POSTGRES_DB:-booktracker}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_USER: ${MYSQL_USER:-booksmart}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-booksmart}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-booksmart}
     ports:
-      - "5432:5432"
+      - "3307:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 30s
 
   auth:
     build:
-      context: ../services/auth
+      context: ./services/auth
     environment:
       SERVICE_NAME: auth
-      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+      DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
     ports:
       - "8001:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
 
   catalog:
     build:
-      context: ../services/catalog
+      context: ./services/catalog
     environment:
       SERVICE_NAME: catalog
-      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+      DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
     ports:
       - "8002:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
 
   library:
     build:
-      context: ../services/library
+      context: ./services/library
     environment:
       SERVICE_NAME: library
-      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+      DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
     ports:
       - "8003:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
 
   recommendations:
     build:
-      context: ../services/recommendations
+      context: ./services/recommendations
     environment:
       SERVICE_NAME: recommendations
-      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+      DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
     ports:
       - "8004:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
 
   gateway:
     build:
-      context: ../gateway
+      context: ./gateway
     environment:
       SERVICE_NAME: gateway
-      DATABASE_URL: postgresql://${POSTGRES_USER:-booktracker}:${POSTGRES_PASSWORD:-booktracker}@postgres:5432/${POSTGRES_DB:-booktracker}
+      DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
       AUTH_SERVICE_URL: http://auth:8000
       CATALOG_SERVICE_URL: http://catalog:8000
       LIBRARY_SERVICE_URL: http://library:8000
@@ -78,7 +81,7 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
       auth:
         condition: service_started
@@ -91,7 +94,7 @@ services:
 
   client:
     build:
-      context: ../client
+      context: ./client
     environment:
       GATEWAY_URL: http://localhost:8000
     ports:
@@ -101,4 +104,4 @@ services:
         condition: service_started
 
 volumes:
-  pgdata:
+  mysqldata:

@@ -5,6 +5,8 @@ description = "Open Library search and book cache"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
+    "httpx>=0.29.0",
+    "pymysql>=1.2.4",
     "uvicorn>=0.32.0",
 ]
 

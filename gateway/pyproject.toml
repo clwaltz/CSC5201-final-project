@@ -5,6 +5,9 @@ description = "Public API entry point for the book tracker"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
+    "httpx>=0.29.0",
+    "pyjwt>=2.15.1",
+    "pymysql>=1.2.4",
     "uvicorn>=0.32.0",
 ]
 
