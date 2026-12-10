@@ -1,4 +1,6 @@
-const GATEWAY = 'http://localhost:8000'
+const GATEWAY = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  ? `${location.protocol}//${location.hostname}:8000`
+  : ''
 const TOKEN_KEY = 'booktracker_token'
 const USER_KEY = 'booktracker_user'
 const STATUSES = [

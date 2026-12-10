@@ -8,8 +8,6 @@ services:
       MYSQL_USER: ${MYSQL_USER:-booksmart}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-booksmart}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-booksmart}
-    ports:
-      - "3307:3306"
     volumes:
       - mysqldata:/var/lib/mysql
       - ./db:/docker-entrypoint-initdb.d:ro
@@ -26,8 +24,7 @@ services:
     environment:
       SERVICE_NAME: auth
       DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
-    ports:
-      - "8001:8000"
+      JWT_SECRET: ${JWT_SECRET:-change-me}
     depends_on:
       mysql:
         condition: service_healthy
@@ -38,8 +35,6 @@ services:
     environment:
       SERVICE_NAME: catalog
       DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
-    ports:
-      - "8002:8000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -50,11 +45,20 @@ services:
     environment:
       SERVICE_NAME: library
       DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
-    ports:
-      - "8003:8000"
     depends_on:
       mysql:
         condition: service_healthy
+
+  web:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      gateway:
+        condition: service_started
 
   gateway:
     build:
@@ -62,11 +66,10 @@ services:
     environment:
       SERVICE_NAME: gateway
       DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
+      JWT_SECRET: ${JWT_SECRET:-change-me}
       AUTH_SERVICE_URL: http://auth:8000
       CATALOG_SERVICE_URL: http://catalog:8000
       LIBRARY_SERVICE_URL: http://library:8000
-    ports:
-      - "8000:8000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -75,17 +78,6 @@ services:
       catalog:
         condition: service_started
       library:
-        condition: service_started
-
-  client:
-    build:
-      context: ./client
-    environment:
-      GATEWAY_URL: http://localhost:8000
-    ports:
-      - "8501:8501"
-    depends_on:
-      gateway:
         condition: service_started
 
 volumes:
