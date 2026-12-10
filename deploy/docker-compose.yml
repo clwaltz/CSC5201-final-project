@@ -56,18 +56,6 @@ services:
       mysql:
         condition: service_healthy
 
-  recommendations:
-    build:
-      context: ./services/recommendations
-    environment:
-      SERVICE_NAME: recommendations
-      DATABASE_URL: mysql://${MYSQL_USER:-booksmart}:${MYSQL_PASSWORD:-booksmart}@mysql:3306/${MYSQL_DATABASE:-booksmart}
-    ports:
-      - "8004:8000"
-    depends_on:
-      mysql:
-        condition: service_healthy
-
   gateway:
     build:
       context: ./gateway
@@ -77,7 +65,6 @@ services:
       AUTH_SERVICE_URL: http://auth:8000
       CATALOG_SERVICE_URL: http://catalog:8000
       LIBRARY_SERVICE_URL: http://library:8000
-      RECOMMENDATION_SERVICE_URL: http://recommendations:8000
     ports:
       - "8000:8000"
     depends_on:
@@ -88,8 +75,6 @@ services:
       catalog:
         condition: service_started
       library:
-        condition: service_started
-      recommendations:
         condition: service_started
 
   client:

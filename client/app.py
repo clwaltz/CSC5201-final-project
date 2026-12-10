@@ -210,17 +210,11 @@ def stats_page():
         st.write("Nothing to chart for that choice.")
     st.bar_chart(payload["ratings_distribution"])
 
-def recommendations_page():
-    st.header("Recommendations")
-    st.info("The recommendation service is not connected yet.")
-
- 
 pages = {
     'Search': search_page,
     'Library': library_page,
     'Goals': goals_page,
     'Stats': stats_page,
-    'Recommendations': recommendations_page
 } 
 
 st.sidebar.title('BookSmart')
